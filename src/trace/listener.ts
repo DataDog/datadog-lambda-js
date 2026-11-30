@@ -115,8 +115,8 @@ export class TraceListener {
     return this.contextService.currentTraceHeaders;
   }
 
-  constructor(private config: TraceConfig) {
-    this.tracerWrapper = new TracerWrapper();
+  constructor(private config: TraceConfig, tracerWrapper: TracerWrapper = new TracerWrapper()) {
+    this.tracerWrapper = tracerWrapper;
     this.contextService = new TraceContextService(this.tracerWrapper, this.config);
     this.inferrer = new SpanInferrer(this.tracerWrapper);
   }

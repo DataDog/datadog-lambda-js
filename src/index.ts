@@ -134,9 +134,10 @@ export function datadog<TEvent, TResult>(
   config?: Partial<Config>,
 ): Handler<TEvent, TResult> | any {
   const finalConfig = getConfig(config);
-  const metricsListener = new MetricsListener(new KMSService(), finalConfig);
+  const tracerWrapper = new TracerWrapper();
+  const metricsListener = new MetricsListener(new KMSService(), finalConfig, tracerWrapper);
 
-  const traceListener = new TraceListener(finalConfig);
+  const traceListener = new TraceListener(finalConfig, tracerWrapper);
 
   // Only wrap the handler once unless forced
   const _ddWrappedKey = "_ddWrapped";
