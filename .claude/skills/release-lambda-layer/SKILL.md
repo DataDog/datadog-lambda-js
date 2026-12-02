@@ -8,9 +8,9 @@ agent-invocable: true
 # Release a new datadog-lambda-js Lambda layer
 
 This mirrors the "Release" section of the SLS Confluence page "Lambda Layer
-Node.js" (Commercial + GovCloud). It assumes a Release Candidate has
-already been validated (self-monitoring + e2e tests passed) before this
-process starts.
+Node.js" (Commercial + GovCloud). That page is the source of truth: if it
+and this skill disagree, follow the page and tell the user the skill needs
+updating.
 
 This process pushes git tags, triggers production-publishing GitLab jobs,
 publishes to the public npm registry, and creates a public GitHub release.
@@ -24,8 +24,11 @@ earlier in the same run.
   Use this same thread for every update below. Ask the user to post, don't
   post on their behalf unless they've explicitly asked you to send Slack
   messages for them.
-- Confirm a Release Candidate deploy already passed self-monitoring and
-  e2e tests for this change. Do not start Phase 1 without it.
+- The release gate is the e2e run on the tag pipeline (Phase 1, step 11),
+  not a pre-merge Release Candidate. The Confluence page still has a
+  "Release Candidate" section (sandbox layers from `main` on self-monitoring
+  plus e2e); ask the user whether they want one for this release before
+  starting Phase 1.
 
 ## Phase 1 — Commercial release
 
@@ -60,11 +63,6 @@ Reference: https://datadoghq.atlassian.net/wiki/spaces/SLS/pages/3375925277
    - The daily `update-deps` workflow's "Update Dependencies" PR also moves
      the v6 line, but it upgrades every dependency and never touches the v5
      pin — it is not a substitute for this step.
-   - If either line changed, the Release Candidate from "Before starting"
-     did not test it. Either land the tracer bump as its own PR first and
-     re-run the RC from `main` (what #860 and #869 did, leaving the release
-     PR as a version-only change), or build the RC from this branch's
-     pipeline before merging (step 6).
 3. If dd-trace changed, refresh the integration test snapshots. The local
    RIE-based docker suite is the behavioral gate:
    `UPDATE_SNAPSHOTS=true ./integration_tests_local/run.sh`
@@ -79,17 +77,24 @@ Reference: https://datadoghq.atlassian.net/wiki/spaces/SLS/pages/3375925277
      version**.
    - Bump major too for breaking changes.
 5. Commit as `vX.Y.0`, open a PR, get approval.
-6. **Before merging**, confirm a Release Candidate deploy already passed
-   for this change (per "Before starting" above).
-7. Merge the PR. **Tell the user not to merge any other PR until this
+6. Merge the PR. **Tell the user not to merge any other PR until this
    release finishes** — a concurrent merge can tag the wrong commit.
-8. `git checkout main && git pull`
-9. `git tag vX.Y.0`
-10. `git push --tags origin main` — **guardrail: confirm with the user
-    before running this.** It kicks off the production build in GitLab and
-    can't be cleanly undone.
-11. In [GitLab tags](https://gitlab.ddbuild.io/DataDog/datadog-lambda-js/-/tags),
+7. `git checkout main && git pull`
+8. `git tag vX.Y.0`
+9. `git push --tags origin main` — **guardrail: confirm with the user
+   before running this.** It kicks off the production build in GitLab and
+   can't be cleanly undone.
+10. In [GitLab tags](https://gitlab.ddbuild.io/DataDog/datadog-lambda-js/-/tags),
     open the pipeline for the new tag.
+11. **Release gate: e2e on the tag pipeline.** In that pipeline the
+    `publish layer sandbox (nodeXX): [us-west-2]` jobs run automatically,
+    and `e2e-test` then triggers the serverless-e2e-tests pipeline against
+    those sandbox layers (`e2e-test-status` polls it). Wait for `e2e-test`
+    to pass before step 12. GitLab does not enforce this: the `sign layer`
+    jobs don't depend on the e2e stage. If the sandbox publish or e2e
+    trigger didn't run, have the user start it; if e2e fails, stop and
+    tell the user, and don't sign. Same GitLab access caveat as step 12
+    for checking job status.
 12. **Guardrail: confirm before triggering**, then run the `sign-layer
     (nodeXX)` manual job for every supported runtime. This deploys the
     layer to every commercial region.
@@ -168,5 +173,5 @@ to stay manual.
   tell the user. The layers for this tag already shipped with the stale v5
   tracer, so the fix is a pin bump and a new release — don't edit the
   check, re-tag, or publish around it without the user's decision.
-- If a teammate merges a PR to `main` between step 7 and step 9 of Phase 1,
+- If a teammate merges a PR to `main` between step 6 and step 8 of Phase 1,
   stop and confirm with the user which commit should actually be tagged.
