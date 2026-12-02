@@ -99,7 +99,7 @@ export class XrayService {
   }
 
   private convertToSampleMode(xraySampled: number): SampleMode {
-    return xraySampled === 1 ? SampleMode.USER_KEEP : SampleMode.USER_REJECT;
+    return xraySampled === 1 ? SampleMode.USER_KEEP : SampleMode.AUTO_REJECT;
   }
 
   private sendSubsegment(segment: string) {

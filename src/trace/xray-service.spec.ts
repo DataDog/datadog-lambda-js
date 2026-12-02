@@ -43,8 +43,13 @@ describe("XrayService", () => {
       process.env["_X_AMZN_TRACE_ID"] = undefined;
     });
 
-    it("extracts the trace context from Xray context", () => {
-      process.env["_X_AMZN_TRACE_ID"] = "Root=1-5e272390-8c398be037738dc042009320;Parent=94ae789b969f1cc5;Sampled=1";
+    it.each([
+      [1, SampleMode.USER_KEEP],
+      [0, SampleMode.AUTO_REJECT],
+    ])("extracts the trace context from Xray context with Sampled=%i", (sampled, sampleMode) => {
+      process.env[
+        "_X_AMZN_TRACE_ID"
+      ] = `Root=1-5e272390-8c398be037738dc042009320;Parent=94ae789b969f1cc5;Sampled=${sampled}`;
       const xray = new XrayService();
 
       const traceContext = xray.extract();
@@ -52,7 +57,7 @@ describe("XrayService", () => {
 
       expect(traceContext?.toTraceId()).toBe("3995693151288333088");
       expect(traceContext?.toSpanId()).toBe("10713633173203262661");
-      expect(traceContext?.sampleMode()).toBe(2);
+      expect(traceContext?.sampleMode()).toBe(sampleMode);
       expect(traceContext?.source).toBe("xray");
     });
 
@@ -292,10 +297,10 @@ describe("XrayService", () => {
       const sampleMode = xray["convertToSampleMode"](1);
       expect(sampleMode).toBe(SampleMode.USER_KEEP);
     });
-    it("returns USER_REJECT if xray wasn't sampled", () => {
+    it("returns AUTO_REJECT if xray wasn't sampled", () => {
       const xray = new XrayService();
       const sampleMode = xray["convertToSampleMode"](0);
-      expect(sampleMode).toBe(SampleMode.USER_REJECT);
+      expect(sampleMode).toBe(SampleMode.AUTO_REJECT);
     });
   });
 
