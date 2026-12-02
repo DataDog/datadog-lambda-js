@@ -8,9 +8,8 @@ agent-invocable: true
 # Release a new datadog-lambda-js Lambda layer
 
 This mirrors the "Release" section of the SLS Confluence page "Lambda Layer
-Node.js" (Commercial + GovCloud). That page is the source of truth: if it
-and this skill disagree, follow the page and tell the user the skill needs
-updating.
+Node.js" (Commercial + GovCloud). If any discrepancies are found, inform 
+the user and ask for directions on which source of truth to follow.
 
 This process pushes git tags, triggers production-publishing GitLab jobs,
 publishes to the public npm registry, and creates a public GitHub release.
