@@ -32,13 +32,48 @@ earlier in the same run.
 Reference: https://datadoghq.atlassian.net/wiki/spaces/SLS/pages/3375925277
 
 1. Create a branch for the version bump.
-2. Run `yarn upgrade dd-trace` (or `yarn upgrade dd-trace@^a.b.c` for a
-   specific version) to pick up the latest tracer.
+2. Bump **both** dd-trace lines the layers ship. dd-trace v6 requires
+   Node >= 22, so the layers are split (since #818):
+
+   | Layers     | dd-trace comes from                                              |
+   | ---------- | ---------------------------------------------------------------- |
+   | Node 22+   | v6, resolved from `yarn.lock`                                    |
+   | Node 18/20 | v5, pinned by hand in `DD_TRACE_V5_VERSION` (`scripts/dd_trace_versions.sh`) |
+
+   `yarn upgrade dd-trace` only moves the v6 line. Do all of:
+   - Look up the latest of each line: `npm view dd-trace@6 version` and
+     `npm view dd-trace@5 version` (last entry; the pin check compares
+     against the newest `dd-trace@5`).
+   - **v6:** on a Node 22+ host, `yarn upgrade dd-trace --ignore-engines`.
+     This keeps the devDependency range and moves `yarn.lock` to the newest
+     matching v6. `yarn upgrade dd-trace@^a.b.c` also works but rewrites
+     `devDependencies["dd-trace"]`, which the peer range below must mirror.
+   - **v5:** set `DD_TRACE_V5_VERSION` in `scripts/dd_trace_versions.sh` to
+     the latest v5.
+   - **Peer range:** set `peerDependencies["dd-trace"]` in `package.json` to
+     `^<v5 pin> || <devDependencies["dd-trace"]>`, e.g.
+     `"^5.138.0 || ^6.24.0"`.
+   - Verify with `./scripts/check_dd_trace_v5_pin.sh` (needs a working
+     `npm`). Don't rely on CI to catch a stale pin: the GitLab
+     `publish npm package` job runs this same check, but only after the
+     `sign layer` jobs have already published every layer to every region.
+   - The daily `update-deps` workflow's "Update Dependencies" PR also moves
+     the v6 line, but it upgrades every dependency and never touches the v5
+     pin — it is not a substitute for this step.
+   - If either line changed, the Release Candidate from "Before starting"
+     did not test it. Either land the tracer bump as its own PR first and
+     re-run the RC from `main` (what #860 and #869 did, leaving the release
+     PR as a version-only change), or build the RC from this branch's
+     pipeline before merging (step 6).
 3. If dd-trace changed, refresh the integration test snapshots. The local
    RIE-based docker suite is the behavioral gate:
    `UPDATE_SNAPSHOTS=true ./integration_tests_local/run.sh`
-   Rely on the end-to-end test suites for coverage that requires real AWS
-   Lambda resources.
+   (all runtimes by default; `RUNTIME_PARAM=18` etc. for one). The old
+   `./scripts/run_integration_tests.sh` was removed in #826. The
+   `local integration tests` GitHub workflow runs this suite on Node 18-26
+   for every PR, so stale snapshots fail the PR checks. Rely on the
+   end-to-end test suites for coverage that requires real AWS Lambda
+   resources.
 4. Bump `package.json` version to `X.Y.0`:
    - Minor version bumps on every release, and **must match the layer
      version**.
@@ -74,9 +109,10 @@ Reference: https://datadoghq.atlassian.net/wiki/spaces/SLS/pages/3375925277
 14. **Guardrail: confirm before creating**, then draft a GitHub release on
     the [releases page](https://github.com/DataDog/datadog-lambda-js/releases):
     - Select the new tag and the previous tag, generate release notes.
-    - Call out which `dd-trace` version is packaged in this release (from
-      step 2 of Phase 1) — this is important for users debugging tracer
-      behavior against a specific layer version.
+    - Call out which `dd-trace` versions are packaged in this release (from
+      step 2 of Phase 1): the v5 version in the Node 18/20 layers and the v6
+      version in the Node 22+ layers — this is important for users
+      debugging tracer behavior against a specific layer version.
     - Paste in layer ARNs for every runtime and region pattern, e.g.:
       ```
       arn:aws:lambda:<AWS_REGION>:464622532012:layer:Datadog-Node18-x:117
@@ -128,8 +164,9 @@ to stay manual.
 
 ## Failure modes
 
-- If integration test snapshots don't update correctly, check the
-  installed `serverless` framework is v3, not v4:
-  `npm install -g serverless@3.39.0`.
+- If `publish npm package` fails in `check_dd_trace_v5_pin.sh`, stop and
+  tell the user. The layers for this tag already shipped with the stale v5
+  tracer, so the fix is a pin bump and a new release — don't edit the
+  check, re-tag, or publish around it without the user's decision.
 - If a teammate merges a PR to `main` between step 7 and step 9 of Phase 1,
   stop and confirm with the user which commit should actually be tagged.
