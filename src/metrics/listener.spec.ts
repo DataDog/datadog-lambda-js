@@ -59,6 +59,9 @@ describe("MetricsListener", () => {
       jest.spyOn(TracerWrapper.prototype, "flushMetrics").mockImplementation(() => {
         order.push("tracer");
       });
+      jest.spyOn(TracerWrapper.prototype, "flushFeatureFlags").mockImplementation(() => {
+        order.push("feature-flags");
+      });
       jest.spyOn(LambdaDogStatsD.prototype, "flush").mockImplementation(async () => {
         order.push("lambda");
         if (throws) throw new Error("Lambda metrics flush failed");
@@ -72,8 +75,19 @@ describe("MetricsListener", () => {
       await listener.onStartInvocation({});
       await listener.onCompleteInvocation();
 
-      expect(order).toEqual(["tracer", "lambda", "extension"]);
+      expect(order).toEqual(["tracer", "feature-flags", "lambda", "extension"]);
       expect(extensionFlush).toHaveBeenCalledWith(true);
+    });
+
+    it("starts the feature flag flush before awaiting the other flushes", async () => {
+      const featureFlagsFlush = jest.spyOn(TracerWrapper.prototype, "flushFeatureFlags").mockImplementation(() => {});
+      const listener = new MetricsListener(new MockKMS("") as any, config);
+      await listener.onStartInvocation({});
+
+      const completed = listener.onCompleteInvocation();
+
+      expect(featureFlagsFlush).toHaveBeenCalledTimes(1);
+      await completed;
     });
 
     it("flushes tracer metrics even when the extension is absent", async () => {
