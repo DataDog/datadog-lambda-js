@@ -165,6 +165,17 @@ describe("TracerWrapper", () => {
     });
   });
 
+  it("flushFeatureFlags publishes to dd-trace's feature flag writers", () => {
+    const channel = require("dc-polyfill").channel("ffe:writers:flush");
+    const onFlush = jest.fn();
+    channel.subscribe(onFlush);
+
+    new TracerWrapper().flushFeatureFlags();
+
+    channel.unsubscribe(onFlush);
+    expect(onFlush).toHaveBeenCalledTimes(1);
+  });
+
   it("should not call internal setConsumeCheckpoint when arn is not provided", () => {
     process.env["DD_DATA_STREAMS_ENABLED"] = "true";
     const wrapper = new TracerWrapper();
