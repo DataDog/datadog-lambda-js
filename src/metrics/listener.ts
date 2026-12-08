@@ -8,6 +8,7 @@ import { Context } from "aws-lambda";
 import { getEnhancedMetricTags } from "./enhanced-metrics";
 import { LambdaDogStatsD } from "./dogstatsd";
 import { FIPS_MODE_ENABLED } from "../utils/fips";
+import { TracerWrapper } from "../trace/tracer-wrapper";
 
 const METRICS_BATCH_SEND_INTERVAL = 10000; // 10 seconds
 const HISTORICAL_METRICS_THRESHOLD_HOURS = 4 * 60 * 60 * 1000; // 4 hours
@@ -68,7 +69,11 @@ export class MetricsListener {
   private isExtensionRunning?: boolean = undefined;
   private globalTags?: string[] = [];
 
-  constructor(private kmsClient: KMSService, private config: MetricsConfig) {
+  constructor(
+    private kmsClient: KMSService,
+    private config: MetricsConfig,
+    private tracerWrapper: TracerWrapper = new TracerWrapper(),
+  ) {
     this.config = config;
     this.statsDClient = new LambdaDogStatsD();
   }
@@ -101,6 +106,9 @@ export class MetricsListener {
   }
 
   public async onCompleteInvocation() {
+    // Flush tracer metrics before the extension and independently of extension detection.
+    this.tracerWrapper.flushMetrics();
+
     // Flush any metrics
     try {
       if (this.currentProcessor !== undefined) {

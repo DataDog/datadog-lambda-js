@@ -3,10 +3,12 @@ import mock from "mock-fs";
 
 import { LogLevel, setLogLevel } from "../utils";
 import { EXTENSION_URL } from "./extension";
+import * as extension from "./extension";
 
 import { MetricsListener } from "./listener";
 import { LambdaDogStatsD } from "./dogstatsd";
 import { Context } from "aws-lambda";
+import { TracerWrapper } from "../trace/tracer-wrapper";
 
 jest.mock("./dogstatsd");
 
@@ -37,6 +39,55 @@ describe("MetricsListener", () => {
   afterEach(() => {
     jest.restoreAllMocks();
     mock.restore();
+  });
+
+  describe("tracer metrics", () => {
+    const config = {
+      apiKey: "",
+      apiKeyKMS: "",
+      apiKeySecretARN: "",
+      enhancedMetrics: false,
+      logForwarding: true,
+      shouldRetryMetrics: false,
+      localTesting: true,
+      siteURL,
+    };
+
+    it.each([false, true])("flushes tracer metrics before the extension (Lambda client throws: %p)", async (throws) => {
+      const order: string[] = [];
+      jest.spyOn(extension, "isExtensionRunning").mockResolvedValue(true);
+      jest.spyOn(TracerWrapper.prototype, "flushMetrics").mockImplementation(() => {
+        order.push("tracer");
+      });
+      jest.spyOn(LambdaDogStatsD.prototype, "flush").mockImplementation(async () => {
+        order.push("lambda");
+        if (throws) throw new Error("Lambda metrics flush failed");
+      });
+      const extensionFlush = jest.spyOn(extension, "flushExtension").mockImplementation(async () => {
+        order.push("extension");
+        return true;
+      });
+      const listener = new MetricsListener(new MockKMS("") as any, config);
+
+      await listener.onStartInvocation({});
+      await listener.onCompleteInvocation();
+
+      expect(order).toEqual(["tracer", "lambda", "extension"]);
+      expect(extensionFlush).toHaveBeenCalledWith(true);
+    });
+
+    it("flushes tracer metrics even when the extension is absent", async () => {
+      jest.spyOn(extension, "isExtensionRunning").mockResolvedValue(false);
+      const tracerFlush = jest.spyOn(TracerWrapper.prototype, "flushMetrics").mockImplementation(() => {});
+      const extensionFlush = jest.spyOn(extension, "flushExtension");
+      const listener = new MetricsListener(new MockKMS("") as any, config);
+
+      await listener.onStartInvocation({});
+      await listener.onCompleteInvocation();
+
+      expect(tracerFlush).toHaveBeenCalledTimes(1);
+      expect(extensionFlush).not.toHaveBeenCalled();
+    });
   });
 
   it("uses unencrypted api key by default", async () => {
