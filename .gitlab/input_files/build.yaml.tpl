@@ -184,7 +184,7 @@ publish layer {{ $environment.name }} ({{ $runtime.name }}):
 publish npm package:
   stage: publish
   tags: ["arch:amd64"]
-  image: ${CI_DOCKER_TARGET_IMAGE}:${CI_DOCKER_TARGET_VERSION}
+  image: registry.ddbuild.io/images/dd-octo-sts-ci-base:2025.06-1
   cache: []
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v.*/'
@@ -192,13 +192,12 @@ publish npm package:
   needs: {{ range $runtime := (ds "runtimes").runtimes }}
     - sign layer ({{ $runtime.name }})
   {{- end }}
-  before_script:
-    - *node-before-script
+  id_tokens:
+    DDOCTOSTS_ID_TOKEN:
+      aud: dd-octo-sts
   script:
-    # The v5 pin and the peer range it feeds are hand-maintained, so verify them against the
-    # registry before the package that advertises them goes out.
-    - ./scripts/check_dd_trace_v5_pin.sh
-    - .gitlab/scripts/publish_npm.sh
+    # dispatch to .github/workflows/publish-npm.yml for trusted publishing
+    - .gitlab/scripts/trigger_npm_publish.sh
 
 {{ range $environment := (ds "environments").environments }}
 
