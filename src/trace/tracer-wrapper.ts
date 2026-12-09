@@ -142,7 +142,8 @@ export class TracerWrapper {
   }
 
   public flushFeatureFlags(): void {
-    // Starts delivery without awaiting it; the awaited metric flushes that follow give it time to finish.
+    // Starts delivery without waiting for it. The sends continue during the awaited
+    // flushes that follow, but nothing waits for them to complete.
     featureFlagsFlushChannel.publish();
   }
 
