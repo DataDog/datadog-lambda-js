@@ -20,9 +20,9 @@ on:
         description: "Run every step without publishing"
         required: false
         type: boolean
-        default: false
+        default: true
       gitlab_job_id:
-        description: "Set by the GitLab trigger job to find this run"
+        description: "Set by the GitLab trigger job. Required when dry_run is off"
         required: false
         type: string
 
@@ -47,11 +47,18 @@ jobs:
       TAG: ${{ inputs.tag }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
-      - name: Validate the tag
+      - name: Validate inputs
+        env:
+          GITLAB_JOB_ID: ${{ inputs.gitlab_job_id }}
         run: |
           if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Expected a release tag like v12.145.0"
             printf 'Got: %q\n' "$TAG"
+            exit 1
+          fi
+          # Real publishes come from GitLab, which waits for the signed layers first.
+          if [ "$DRY_RUN" != "true" ] && [ -z "$GITLAB_JOB_ID" ]; then
+            echo "::error::Real publishes need gitlab_job_id. Start them from the GitLab publish npm package job, or keep dry_run checked."
             exit 1
           fi
 

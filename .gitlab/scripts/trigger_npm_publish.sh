@@ -27,6 +27,7 @@ trap 'dd-octo-sts revoke -t "$GH_TOKEN" || true' EXIT
 printf "Dispatching %s for %s...\n" "$WORKFLOW" "$CI_COMMIT_TAG"
 gh workflow run "$WORKFLOW" --repo "$REPO" --ref main \
     -f tag="$CI_COMMIT_TAG" \
+    -f dry_run=false \
     -f gitlab_job_id="$CI_JOB_ID"
 
 # The dispatch API doesn't return the run, so find it by the job ID in its run name.
