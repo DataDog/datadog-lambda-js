@@ -152,7 +152,9 @@ while [ $latest_version -lt $VERSION ]; do
     # This shouldn't happen unless someone manually deleted the latest version, say 28, and
     # then tries to republish 28 again. The published version would actually be 29, because
     # Lambda layers are immutable and AWS will skip deleted version and use the next number.
-    if [ $latest_version -gt $VERSION ]; then
+    # In sandbox and staging, the version number doesn't matter, and another pipeline publishing
+    # the same layer at the same time also bumps it: keep whatever version AWS assigned.
+    if [ $latest_version -gt $VERSION ] && [[ ! "$STAGE" =~ ^(staging|sandbox)$ ]]; then
         printf "[$REGION] Published version $latest_version is greater than the desired version $VERSION!"
         exit 1
     fi
