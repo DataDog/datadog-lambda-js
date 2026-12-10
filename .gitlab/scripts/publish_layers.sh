@@ -103,7 +103,7 @@ layer="${LAYERS[$index]}"
 
 if [[ "$STAGE" =~ ^(staging|sandbox)$ ]]; then
     # Deploy latest version
-    latest_version=$(aws lambda list-layer-versions --region $REGION --layer-name $layer --query 'LayerVersions[0].Version || `0`')
+    latest_version=$(aws lambda list-layer-versions --region $REGION --layer-name $layer --max-items 1 --query 'LayerVersions[0].Version || `0`')
     VERSION=$(($latest_version + 1))
 else
     # Running on prod
@@ -135,7 +135,7 @@ printf "[$REGION] Starting publishing layers...\n"
 aws_cli_node_version_key="${AWS_CLI_NODE_VERSIONS[$index]}"
 layer_path="${LAYER_PATHS[$index]}"
 
-latest_version=$(aws lambda list-layer-versions --region $REGION --layer-name $layer --query 'LayerVersions[0].Version || `0`')
+latest_version=$(aws lambda list-layer-versions --region $REGION --layer-name $layer --max-items 1 --query 'LayerVersions[0].Version || `0`')
 if [ $latest_version -ge $VERSION ]; then
     printf "[$REGION] Layer $layer version $VERSION already exists in region $REGION, skipping...\n"
     exit 0
@@ -152,7 +152,9 @@ while [ $latest_version -lt $VERSION ]; do
     # This shouldn't happen unless someone manually deleted the latest version, say 28, and
     # then tries to republish 28 again. The published version would actually be 29, because
     # Lambda layers are immutable and AWS will skip deleted version and use the next number.
-    if [ $latest_version -gt $VERSION ]; then
+    # In sandbox and staging, the version number doesn't matter, and another pipeline publishing
+    # the same layer at the same time also bumps it: keep whatever version AWS assigned.
+    if [ $latest_version -gt $VERSION ] && [[ ! "$STAGE" =~ ^(staging|sandbox)$ ]]; then
         printf "[$REGION] Published version $latest_version is greater than the desired version $VERSION!"
         exit 1
     fi
