@@ -108,6 +108,7 @@ export class MetricsListener {
   public async onCompleteInvocation() {
     // Flush tracer metrics before the extension and independently of extension detection.
     this.tracerWrapper.flushMetrics();
+    this.tracerWrapper.flushFeatureFlags();
 
     // Flush any metrics
     try {
