@@ -1,0 +1,133 @@
+name: publish npm package
+
+# Publishes datadog-lambda-js to npm with trusted publishing (OIDC), so no npm
+# token is stored anywhere. The GitLab `publish npm package` job dispatches this
+# workflow from main once the tag's layers are signed.
+#
+# npm trusts this workflow by its file name and the npm-publish environment.
+# Renaming either breaks publishing until the trusted publisher on npmjs.com is updated.
+
+run-name: "Publish ${{ inputs.tag }} to npm${{ inputs.dry_run && ' (dry run)' || '' }}${{ inputs.gitlab_job_id && format(' (GitLab job {0})', inputs.gitlab_job_id) || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, for example v12.145.0"
+        required: true
+        type: string
+      dry_run:
+        description: "Run every step without publishing"
+        required: false
+        type: boolean
+        default: true
+      gitlab_job_id:
+        description: "Set by the GitLab trigger job. Required when dry_run is off"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-npm-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Validate inputs
+        env:
+          GITLAB_JOB_ID: ${{ inputs.gitlab_job_id }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a release tag like v12.145.0"
+            printf 'Got: %q\n' "$TAG"
+            exit 1
+          fi
+          # Real publishes come from GitLab, which waits for the signed layers first.
+          if [ "$DRY_RUN" != "true" ] && [ -z "$GITLAB_JOB_ID" ]; then
+            echo "::error::Real publishes need gitlab_job_id. Start them from the GitLab publish npm package job, or keep dry_run checked."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$TAG is not on main"
+            exit 1
+          fi
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::warning::main has moved past $TAG, so the npm provenance will cite main ($GITHUB_SHA) instead of the tag"
+          fi
+
+      - name: Set up Node 26
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
+        with:
+          node-version: "26.x"
+
+      - name: Check package.json matches the tag
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::package.json version $version does not match $TAG"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: ./scripts/install_deps.sh
+
+      - name: Check the dd-trace v5 pin
+        run: ./scripts/check_dd_trace_v5_pin.sh
+
+      - name: Build
+        run: |
+          rm -rf dist
+          yarn build
+
+      - name: Check the version is not already on npm
+        id: published
+        run: |
+          export VERSION="${TAG#v}"
+          published=$(npm view datadog-lambda-js versions --json \
+            | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).includes(process.env.VERSION)")
+          if [ "$published" != "true" ]; then
+            exit 0
+          fi
+          if [ "$DRY_RUN" != "true" ]; then
+            echo "::error::datadog-lambda-js@$VERSION is already on npm"
+            exit 1
+          fi
+          # npm publish --dry-run rejects published versions, so dry runs of old tags only pack.
+          echo "::warning::datadog-lambda-js@$VERSION is already on npm, so this dry run packs instead of publishing"
+          echo "already=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        env:
+          ALREADY_PUBLISHED: ${{ steps.published.outputs.already }}
+        run: |
+          if [ "$DRY_RUN" != "true" ]; then
+            npm publish
+          elif [ "$ALREADY_PUBLISHED" = "true" ]; then
+            npm pack --dry-run
+          else
+            npm publish --dry-run
+          fi
