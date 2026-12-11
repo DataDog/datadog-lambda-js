@@ -142,8 +142,7 @@ export class TracerWrapper {
   }
 
   public flushFeatureFlags(): void {
-    // Starts delivery without waiting for it. The sends continue during the awaited
-    // flushes that follow, but nothing waits for them to complete.
+    // Starts delivery without waiting for it; nothing waits for the sends to finish before Lambda freezes the sandbox.
     featureFlagsFlushChannel.publish();
   }
 

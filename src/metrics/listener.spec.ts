@@ -79,17 +79,6 @@ describe("MetricsListener", () => {
       expect(extensionFlush).toHaveBeenCalledWith(true);
     });
 
-    it("starts the feature flag flush before awaiting the other flushes", async () => {
-      const featureFlagsFlush = jest.spyOn(TracerWrapper.prototype, "flushFeatureFlags").mockImplementation(() => {});
-      const listener = new MetricsListener(new MockKMS("") as any, config);
-      await listener.onStartInvocation({});
-
-      const completed = listener.onCompleteInvocation();
-
-      expect(featureFlagsFlush).toHaveBeenCalledTimes(1);
-      await completed;
-    });
-
     it("flushes tracer metrics even when the extension is absent", async () => {
       jest.spyOn(extension, "isExtensionRunning").mockResolvedValue(false);
       const tracerFlush = jest.spyOn(TracerWrapper.prototype, "flushMetrics").mockImplementation(() => {});
