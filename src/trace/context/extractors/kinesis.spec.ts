@@ -111,6 +111,45 @@ describe("KinesisEventTraceExtractor", () => {
       );
     });
 
+    it("extracts trace context when the payload contains non-ASCII characters", () => {
+      mockSpanContext = {
+        toTraceId: () => "667309514221035538",
+        toSpanId: () => "1350735035497811828",
+        _sampling: {
+          priority: "1",
+        },
+      };
+      const tracerWrapper = new TracerWrapper();
+      const headers = {
+        "x-datadog-trace-id": "667309514221035538",
+        "x-datadog-parent-id": "1350735035497811828",
+        "x-datadog-sampling-priority": "1",
+        "dd-pathway-ctx-base64": "some-base64-encoded-context",
+      };
+      const data = Buffer.from(JSON.stringify({ message: "€ — 日本", _datadog: headers }), "utf8").toString("base64");
+      const payload = {
+        Records: [
+          {
+            kinesis: { data },
+            eventSource: "aws:kinesis",
+            eventSourceARN: "arn:aws:kinesis:EXAMPLE",
+          },
+        ],
+      };
+
+      const extractor = new KinesisEventTraceExtractor(tracerWrapper, mockConfig);
+
+      const traceContext = extractor.extract(payload as any);
+
+      expect(traceContext?.toTraceId()).toBe("667309514221035538");
+      expect(mockDataStreamsCheckpointer.setConsumeCheckpoint).toHaveBeenCalledWith(
+        "kinesis",
+        "arn:aws:kinesis:EXAMPLE",
+        headers,
+        false,
+      );
+    });
+
     it.each([
       ["Records", {}, 0],
       ["Records first entry", { Records: [] }, 0],

@@ -67,7 +67,7 @@ export class KinesisEventTraceExtractor implements EventTraceExtractor {
         return null;
       }
 
-      const decodedData = Buffer.from(kinesisDataForRecord, "base64").toString("ascii");
+      const decodedData = Buffer.from(kinesisDataForRecord, "base64").toString("utf8");
       const parsedBody = JSON.parse(decodedData);
       return parsedBody?._datadog ?? null;
     } catch (error) {
