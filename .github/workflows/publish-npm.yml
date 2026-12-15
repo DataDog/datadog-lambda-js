@@ -34,12 +34,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment: npm-publish
-    permissions:
-      contents: read
-      id-token: write
     defaults:
       run:
         shell: bash
@@ -69,14 +65,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Check the tag is on main
+      - name: Check the tag against main
         run: |
           if ! git merge-base --is-ancestor HEAD origin/main; then
             echo "::error::$TAG is not on main"
             exit 1
           fi
+          # npm provenance cites the commit this run started from (main's head), so it must be the tag.
           if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
-            echo "::warning::main has moved past $TAG, so the npm provenance will cite main ($GITHUB_SHA) instead of the tag"
+            if [ "$DRY_RUN" != "true" ]; then
+              echo "::error::main has moved past $TAG, so npm provenance would cite main ($GITHUB_SHA) instead of the tag"
+              exit 1
+            fi
+            echo "::warning::main has moved past $TAG, so a real publish of it would fail this check"
           fi
 
       - name: Set up Node 26
@@ -104,7 +105,6 @@ jobs:
           yarn build
 
       - name: Check the version is not already on npm
-        id: published
         run: |
           export VERSION="${TAG#v}"
           published=$(npm view datadog-lambda-js versions --json \
@@ -116,18 +116,52 @@ jobs:
             echo "::error::datadog-lambda-js@$VERSION is already on npm"
             exit 1
           fi
-          # npm publish --dry-run rejects published versions, so dry runs of old tags only pack.
-          echo "::warning::datadog-lambda-js@$VERSION is already on npm, so this dry run packs instead of publishing"
-          echo "already=true" >> "$GITHUB_OUTPUT"
+          echo "::warning::datadog-lambda-js@$VERSION is already on npm, so only a dry run of it is possible"
+
+      - name: Pack
+        run: npm pack
+
+      - name: Upload the tarball
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: npm-tarball
+          path: datadog-lambda-js-*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Set up Node 26
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
+        with:
+          node-version: "26.x"
+
+      - name: Download the tarball
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: npm-tarball
 
       - name: Publish
-        env:
-          ALREADY_PUBLISHED: ${{ steps.published.outputs.already }}
         run: |
+          tarball="./datadog-lambda-js-${TAG#v}.tgz"
           if [ "$DRY_RUN" != "true" ]; then
-            npm publish
-          elif [ "$ALREADY_PUBLISHED" = "true" ]; then
-            npm pack --dry-run
-          else
-            npm publish --dry-run
+            npm publish "$tarball"
+            exit 0
+          fi
+          # check oidc success message in the log.
+          # --force skips the already-published check; --dry-run still skips the upload.
+          npm publish "$tarball" --dry-run --force --loglevel verbose 2>&1 | tee publish.log
+          if ! grep -q "oidc Successfully retrieved and set token" publish.log; then
+            echo "::error::npm did not confirm a token from trusted publishing. Check the trusted publisher on npmjs.com and this job's id-token permission."
+            exit 1
           fi

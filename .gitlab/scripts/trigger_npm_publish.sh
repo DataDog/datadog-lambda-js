@@ -44,8 +44,13 @@ done
 
 if [ -z "$run_id" ]; then
     printf "[Error] No %s run found for GitLab job %s.\n" "$WORKFLOW" "$CI_JOB_ID"
+    printf "Check https://github.com/%s/actions/workflows/%s\n" "$REPO" "$WORKFLOW"
     exit 1
 fi
 
-printf "Watching https://github.com/%s/actions/runs/%s\n" "$REPO" "$run_id"
-gh run watch "$run_id" --repo "$REPO" --exit-status --interval 30
+run_url="https://github.com/$REPO/actions/runs/$run_id"
+printf "GitHub run: %s\n" "$run_url"
+if ! gh run watch "$run_id" --repo "$REPO" --exit-status --interval 30; then
+    printf "[Error] The GitHub run failed or could not be watched. Check %s and npm before retrying.\n" "$run_url"
+    exit 1
+fi

@@ -188,6 +188,7 @@ publish layer {{ $environment.name }} ({{ $runtime.name }}):
 
 publish npm package:
   stage: publish
+  retry: 0
   tags: ["arch:amd64"]
   image: registry.ddbuild.io/images/dd-octo-sts-ci-base:2025.06-1
   cache: []
