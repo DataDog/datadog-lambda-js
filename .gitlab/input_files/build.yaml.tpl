@@ -139,6 +139,11 @@ sign layer ({{ $runtime.name }}):
 
 publish layer {{ $environment.name }} ({{ $runtime.name }}):
   stage: publish
+  variables:
+    # Lambda allows 15 control-plane requests/s per account and region, shared by every
+    # pipeline publishing to it: back off and retry throttled AWS calls instead of failing.
+    AWS_RETRY_MODE: standard
+    AWS_MAX_ATTEMPTS: "10"
   tags: ["arch:amd64"]
   image: ${CI_DOCKER_TARGET_IMAGE}:${CI_DOCKER_TARGET_VERSION}
   rules:

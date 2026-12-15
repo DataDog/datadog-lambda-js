@@ -2,8 +2,6 @@ time=XXXX-XX-XXTXX:XX:XX.XXXZ level=INFO msg="executing bootstrap" command=/lamb
 time=XXXX-XX-XXTXX:XX:XX.XXXZ level=INFO msg="The extension's directory does not exist, assuming no extensions to be loaded" fullDir=/opt/extensions
 time=XXXX-XX-XXTXX:XX:XX.XXXZ level=INFO msg=LocalProcessSupervisor.Exec pid=XX path=/var/runtime/bootstrap args=[/var/runtime/bootstrap]
 START RequestId: XXXX	Version: $LATEST
-END RequestId: XXXX
-REPORT RequestId: XXXX	Duration: XXXX ms
 {
   "e": XXXX,
   "m": "aws.lambda.enhanced.invocations",
@@ -23,7 +21,7 @@ REPORT RequestId: XXXX	Duration: XXXX ms
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
 {
   "traces": [
@@ -114,6 +112,8 @@ REPORT RequestId: XXXX	Duration: XXXX ms
     ]
   ]
 }
+END RequestId: XXXX
+REPORT RequestId: XXXX	Duration: XXXX ms
 START RequestId: XXXX	Version: $LATEST
 {
   "e": XXXX,
@@ -134,7 +134,7 @@ START RequestId: XXXX	Version: $LATEST
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
 {
   "traces": [
@@ -246,7 +246,7 @@ START RequestId: XXXX	Version: $LATEST
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
 {
   "traces": [
@@ -358,10 +358,8 @@ START RequestId: XXXX	Version: $LATEST
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
-END RequestId: XXXX
-REPORT RequestId: XXXX	Duration: XXXX ms
 {
   "traces": [
     [
@@ -450,6 +448,8 @@ REPORT RequestId: XXXX	Duration: XXXX ms
     ]
   ]
 }
+END RequestId: XXXX
+REPORT RequestId: XXXX	Duration: XXXX ms
 START RequestId: XXXX	Version: $LATEST
 {
   "e": XXXX,
@@ -470,7 +470,7 @@ START RequestId: XXXX	Version: $LATEST
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
 END RequestId: XXXX
 REPORT RequestId: XXXX	Duration: XXXX ms
@@ -581,7 +581,7 @@ START RequestId: XXXX	Version: $LATEST
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
 {
   "traces": [
@@ -692,7 +692,7 @@ START RequestId: XXXX	Version: $LATEST
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
 {
   "traces": [
@@ -803,7 +803,7 @@ START RequestId: XXXX	Version: $LATEST
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
 {
   "traces": [
@@ -913,7 +913,7 @@ START RequestId: XXXX	Version: $LATEST
   "timestamp": "XXXX-XX-XXTXX:XX:XX.XXXZ",
   "level": "ERROR",
   "requestId": "XXXX",
-  "message": "(node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
+  "message": "[dd.trace_id=XXXX dd.span_id=XXXX] (node:XX) TimeoutOverflowWarning: XXXX does not fit into a 32-bit signed integer.\nTimeout duration was set to 1."
 }
 END RequestId: XXXX
 REPORT RequestId: XXXX	Duration: XXXX ms
