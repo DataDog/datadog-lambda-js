@@ -56,9 +56,9 @@ Reference: https://datadoghq.atlassian.net/wiki/spaces/SLS/pages/3375925277
      `^<v5 pin> || <devDependencies["dd-trace"]>`, e.g.
      `"^5.138.0 || ^6.24.0"`.
    - Verify with `./scripts/check_dd_trace_v5_pin.sh` (needs a working
-     `npm`). Don't rely on CI to catch a stale pin: the GitLab
-     `publish npm package` job runs this same check, but only after the
-     `sign layer` jobs have already published every layer to every region.
+     `npm`). Don't rely on CI to catch a stale pin: the `publish-npm.yml`
+     workflow runs this same check, but only after the `sign layer` jobs
+     have already published every layer to every region.
    - The daily `update-deps` workflow's "Update Dependencies" PR also moves
      the v6 line, but it upgrades every dependency and never touches the v5
      pin — it is not a substitute for this step.
@@ -104,12 +104,20 @@ Reference: https://datadoghq.atlassian.net/wiki/spaces/SLS/pages/3375925277
       has explicitly set up GitLab API credentials for Claude to use, and
       still confirm before every single trigger, per the guardrail above.
 13. **Guardrail: confirm before triggering**, then run the
-    `publish-npm-package` manual job (same access caveat as step 12).
-    Afterward, verify publicly:
+    `publish npm package` manual job (same access caveat as step 12).
+    It dispatches the GitHub
+    [`publish-npm.yml`](https://github.com/DataDog/datadog-lambda-js/actions/workflows/publish-npm.yml)
+    workflow, which publishes with npm trusted publishing (no npm token),
+    prints the run link, and fails when the run fails. If the `npm-publish`
+    environment requires approval, a reviewer must approve the run in
+    GitHub. If the job fails, read the GitHub run's log; the GitLab log
+    only shows the run's status. Afterward, verify publicly:
     ```
     mkdir new-dir && cd new-dir && npm init -y
     npm install datadog-lambda-js@<new version>
+    npm view datadog-lambda-js@<new version> dist.attestations
     ```
+    The last command should show a provenance attestation.
 14. **Guardrail: confirm before creating**, then draft a GitHub release on
     the [releases page](https://github.com/DataDog/datadog-lambda-js/releases):
     - Select the new tag and the previous tag, generate release notes.
@@ -168,9 +176,22 @@ to stay manual.
 
 ## Failure modes
 
-- If `publish npm package` fails in `check_dd_trace_v5_pin.sh`, stop and
+- If the `publish-npm.yml` run fails in `check_dd_trace_v5_pin.sh`, stop and
   tell the user. The layers for this tag already shipped with the stale v5
   tracer, so the fix is a pin bump and a new release — don't edit the
   check, re-tag, or publish around it without the user's decision.
+- If the `publish-npm.yml` run fails at `npm publish` with a 404 or E422,
+  the npm trusted publisher settings or `repository.url` in `package.json`
+  don't match the workflow. Stop and tell the user; don't publish with an
+  npm token instead.
+- If the `publish-npm.yml` run fails because `main` has moved past the tag,
+  something merged during the release. npm provenance must cite the tagged
+  commit, so stop and tell the user — don't re-tag or publish around it
+  without the user's decision.
+- If the `publish npm package` GitLab job is red, the publish may still have
+  succeeded (runner failure or a dropped watch). Check the GitHub run and
+  `npm view datadog-lambda-js versions` before retrying. Retry only if the
+  version isn't on npm; a retry of a published version fails with "already
+  on npm".
 - If a teammate merges a PR to `main` between step 6 and step 8 of Phase 1,
   stop and confirm with the user which commit should actually be tagged.
