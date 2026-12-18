@@ -3,6 +3,11 @@ import { dirname, join } from "path";
 import { logDebug, logWarning } from "../utils";
 import { SpanContextWrapper } from "./span-context-wrapper";
 import { TraceSource } from "./trace-context-service";
+// tslint:disable-next-line:no-var-requires
+const dc = require("dc-polyfill");
+
+// dd-trace's feature flag writers send buffered evaluations and exposures when this channel publishes.
+const featureFlagsFlushChannel = dc.channel("ffe:writers:flush");
 
 export interface SpanContext {
   toTraceId(): string;
@@ -134,6 +139,11 @@ export class TracerWrapper {
         logDebug("Failed to flush dd-trace metrics", err);
       }
     }
+  }
+
+  public flushFeatureFlags(): void {
+    // Starts delivery without waiting for it; nothing waits for the sends to finish before Lambda freezes the sandbox.
+    featureFlagsFlushChannel.publish();
   }
 
   public injectSpan(span: SpanContext): any {
