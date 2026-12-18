@@ -1,0 +1,17 @@
+# Lets the GitLab `publish npm package` job dispatch and watch
+# .github/workflows/publish-npm.yml. Only vX.Y.Z tag pipelines of this project can use it.
+#
+# Usage: dd-octo-sts token --scope DataDog/datadog-lambda-js --policy self.gitlab.publish-npm
+
+issuer: https://gitlab.ddbuild.io
+
+subject_pattern: '^project_path:DataDog/datadog-lambda-js:ref_type:tag:ref:v\d+\.\d+\.\d+$'
+
+claim_pattern:
+  project_path: '^DataDog/datadog-lambda-js$'
+  ref_type: '^tag$'
+  ref: '^v\d+\.\d+\.\d+$'
+
+permissions:
+  actions: write
+  contents: read

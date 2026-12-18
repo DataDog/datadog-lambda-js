@@ -3,7 +3,7 @@ name: dd-trace v5 pin freshness
 # Early warning for the hand-maintained DD_TRACE_V5_VERSION pin in
 # scripts/dd_trace_versions.sh (the dependency-update workflow only tracks
 # the v6 line). Runs when the pin file changes and weekly; the same check
-# gates the npm publish job in GitLab.
+# gates npm publishing in publish-npm.yml.
 #
 # Outside of pull requests, results are reported to #apm-serverless:
 #   - stale pin: a reminder is posted and the job succeeds (it did its job);
