@@ -82,6 +82,10 @@ RUN rm -rf /nodejs/node_modules/@datadog/native-appsec/prebuilds/linuxmusl-x64
 RUN rm -rf /nodejs/node_modules/dd-trace/ci
 RUN rm -rf /nodejs/node_modules/dd-trace/packages/dd-trace/src/ci-visibility/exporters/ci-validation
 
+# Remove the libdatadog remote config client. dd-trace turns remote config off in
+# serverless environments, so this client never loads in a lambda environment.
+RUN rm -rf /nodejs/node_modules/@datadog/libdatadog-wasm/dist/remote-config
+
 # Remove heavy files from @opentelemetry/api which aren't used in a lambda environment.
 # TODO: Create a completely separate Datadog scoped package for OpenTelemetry instead.
 RUN rm -rf /nodejs/node_modules/@opentelemetry/api/build/esm
