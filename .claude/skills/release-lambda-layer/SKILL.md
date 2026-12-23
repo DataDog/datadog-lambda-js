@@ -108,7 +108,7 @@ Reference: https://datadoghq.atlassian.net/wiki/spaces/SLS/pages/3375925277
     It dispatches the GitHub
     [`publish-npm.yml`](https://github.com/DataDog/datadog-lambda-js/actions/workflows/publish-npm.yml)
     workflow, which publishes with npm trusted publishing (no npm token),
-    prints the run link, and fails when the run fails. If the `npm-publish`
+    prints the run link, and fails when the run fails. If the `publish-npm`
     environment requires approval, a reviewer must approve the run in
     GitHub. If the job fails, read the GitHub run's log; the GitLab log
     only shows the run's status. Afterward, verify publicly:

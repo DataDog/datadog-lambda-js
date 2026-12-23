@@ -131,7 +131,7 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
-    environment: npm-publish
+    environment: publish-npm
     permissions:
       id-token: write
     defaults:
